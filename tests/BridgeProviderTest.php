@@ -2,82 +2,80 @@
 
 namespace Zapheus\Bridge\Slytherin;
 
-use Rougin\Slytherin\Template\RendererIntegration;
 use Rougin\Slytherin\Http\HttpIntegration;
+use Rougin\Slytherin\Template\RendererIntegration;
 use Zapheus\Container\Container;
-use Zapheus\Provider\Configuration;
+use Zapheus\Provider\Config;
 
 /**
- * Bridge Provider Test
- *
  * @package Zapheus
- * @author  Rougin Gutib <rougingutib@gmail.com>
+ *
+ * @author Rougin Gutib <rougingutib@gmail.com>
  */
-class BridgeProviderTest extends \PHPUnit_Framework_TestCase
+class BridgeProviderTest extends Testcase
 {
     const RENDERER = 'Rougin\Slytherin\Template\RendererInterface';
 
     /**
-     * @var \Zapheus\Container\WritableInterface
+     * @var \Zapheus\Contract\Container\Writable
      */
-    protected $container;
+    protected $app;
 
     /**
-     * @var \Zapheus\Provider\ProviderInterface
+     * @var \Zapheus\Contract\Provider\Provider
      */
-    protected $provider;
+    protected $self;
 
     /**
-     * Sets up the provider instance.
-     *
      * @return void
      */
-    public function setUp()
+    public function test_passed_if_renderer_exists()
     {
-        list($config, $container) = array(new Configuration, new Container);
+        $app = $this->self->register($this->app);
 
-        $config->set('app.views', (string) __DIR__ . '/Fixture');
+        /** @var \Rougin\Slytherin\Container\Container */
+        $app = $app->get(BridgeProvider::CONTAINER);
 
-        $this->container = $container->set(BridgeProvider::CONFIG, $config);
-
-        $providers = array(new HttpIntegration, new RendererIntegration);
-
-        $this->provider = new BridgeProvider((array) $providers);
+        $this->assertTrue($app->has(self::RENDERER));
     }
 
     /**
-     * Tests ProviderInterface::register.
-     *
      * @return void
      */
-    public function testRegisterMethod()
+    public function test_passed_if_template_is_rendered()
     {
-        $container = $this->provider->register($this->container);
+        $app = $this->self->register($this->app);
 
-        $container = $container->get(BridgeProvider::CONTAINER);
+        /** @var \Rougin\Slytherin\Container\Container */
+        $app = $app->get(BridgeProvider::CONTAINER);
 
-        $renderer = $container->get(self::RENDERER);
+        /** @var \Rougin\Slytherin\Template\RendererInterface */
+        $renderer = $app->get(self::RENDERER);
 
-        $expected = (string) 'Hello world';
+        $expect = 'Hello world';
 
-        $result = $renderer->render('HelloWorld');
+        $actual = $renderer->render('HelloWorld');
 
-        $this->assertEquals($expected, $result);
+        $this->assertEquals($expect, $actual);
     }
 
     /**
-     * Tests ContainerInterface::has from ProviderInterface::register.
-     *
      * @return void
      */
-    public function testHasMethodOfContainerFromRegisterMethod()
+    protected function doSetUp()
     {
-        $container = $this->provider->register($this->container);
+        $this->app = new Container;
 
-        $container = $container->get(BridgeProvider::CONTAINER);
+        $config = new Config;
 
-        $renderer = 'Rougin\Slytherin\Template\RendererInterface';
+        $config->set('app.views', __DIR__ . '/Fixture');
 
-        $this->assertTrue($container->has($renderer));
+        $this->app->set(BridgeProvider::CONFIG, $config);
+
+        $items = array(new HttpIntegration);
+
+        $items[] = new RendererIntegration;
+
+        $this->self = new BridgeProvider($items);
     }
 }

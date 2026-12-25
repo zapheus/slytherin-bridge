@@ -3,86 +3,89 @@
 namespace Zapheus\Bridge\Slytherin;
 
 use Rougin\Slytherin\Routing\Router;
-use Zapheus\Container\Container as ZapheusContainer;
-use Rougin\Slytherin\Container\Container as SlytherinContainer;
-use Zapheus\Provider\Configuration;
+use Zapheus\Container\Container as Zapheus;
 use Zapheus\Routing\Route;
+use Zapheus\Routing\Router as ZapheusRouter;
 
 /**
- * Routing Provider Test
- *
  * @package Zapheus
- * @author  Rougin Gutib <rougingutib@gmail.com>
+ *
+ * @author Rougin Gutib <rougingutib@gmail.com>
  */
-class RoutingProviderTest extends \PHPUnit_Framework_TestCase
+class RoutingProviderTest extends Testcase
 {
     /**
-     * @var \Zapheus\Container\WritableInterface
+     * @var \Zapheus\Contract\Container\Writable
      */
-    protected $container;
+    protected $app;
 
     /**
-     * @var \Zapheus\Provider\ProviderInterface
+     * @var \Zapheus\Contract\Provider\Provider
      */
-    protected $provider;
+    protected $self;
 
     /**
-     * Sets up the provider instance.
-     *
      * @return void
      */
-    public function setUp()
+    public function test_passed_if_route_is_added()
     {
-        list($config, $router) = array(new Configuration, new Router);
+        $app = $this->self->register($this->app);
 
-        $zapheus = new ZapheusContainer(array());
+        /** @var \Zapheus\Contract\Routing\Router */
+        $router = $app->get(RoutingProvider::ZAPHEUS_ROUTER);
 
-        $slytherin = new SlytherinContainer(array(), null);
+        $ctrl = 'Zapheus\Bridge\Slytherin\Fixture\Controllers\TestController';
 
-        $this->container = $zapheus->set(RoutingProvider::CONFIG, $config);
+        $handler = array($ctrl, 'index');
 
-        $router->get('/', 'TestController@index');
+        $expect = array(new Route('GET', '/', $handler));
 
-        $slytherin->set(RoutingProvider::ROUTER, $router);
+        $actual = $router->routes();
 
-        $this->container->set(BridgeProvider::CONTAINER, $slytherin);
-
-        $this->provider = new RoutingProvider;
+        $this->assertEquals($expect, $actual);
     }
 
     /**
-     * Tests ProviderInterface::register.
-     *
      * @return void
      */
-    public function testRegisterMethod()
+    public function test_passed_if_router_is_created()
     {
-        $container = $this->provider->register($this->container);
+        $app = $this->self->register(new Zapheus);
 
-        $router = $container->get(RoutingProvider::ZAPHEUS_ROUTER);
+        $expect = (string) RoutingProvider::ZAPHEUS_ROUTER;
 
-        $handler = array((string) 'TestController', 'index');
+        $actual = $app->get(RoutingProvider::ZAPHEUS_ROUTER);
 
-        $expected = array(new Route('GET', '/', $handler));
-
-        $result = $router->routes();
-
-        $this->assertEquals($expected, $result);
+        $this->assertInstanceOf($expect, $actual);
     }
 
     /**
-     * Tests ProviderInterface::register without existing Slytherin router.
-     *
      * @return void
      */
-    public function testRegisterMethodWithoutSlytherinRouter()
+    public function test_passed_if_router_exists()
     {
-        $container = $this->provider->register(new ZapheusContainer);
+        $router = new ZapheusRouter;
 
-        $expected = (string) RoutingProvider::ZAPHEUS_ROUTER;
+        $this->app->set(RoutingProvider::ZAPHEUS_ROUTER, $router);
 
-        $result = $container->get(RoutingProvider::ZAPHEUS_ROUTER);
+        $app = $this->self->register($this->app);
 
-        $this->assertInstanceOf($expected, $result);
+        $actual = $app->get(RoutingProvider::ZAPHEUS_ROUTER);
+
+        $this->assertSame($router, $actual);
+    }
+
+    /**
+     * @return void
+     */
+    protected function doSetUp()
+    {
+        $router = new Router;
+
+        $router->get('/', 'Zapheus\Bridge\Slytherin\Fixture\Controllers\TestController@index');
+
+        $this->app = new Zapheus;
+
+        $this->self = new RoutingProvider($router);
     }
 }
