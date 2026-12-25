@@ -2,37 +2,33 @@
 
 namespace Zapheus\Bridge\Slytherin;
 
-use Rougin\Slytherin\Routing\Router as SlytherinRouter;
 use Rougin\Slytherin\Routing\RouterInterface;
-use Zapheus\Container\ContainerInterface;
-use Zapheus\Container\WritableInterface;
-use Zapheus\Provider\ProviderInterface;
+use Zapheus\Contract\Container\Container;
+use Zapheus\Contract\Container\Writable;
+use Zapheus\Contract\Provider\Provider;
 use Zapheus\Routing\Route;
 use Zapheus\Routing\Router as ZapheusRouter;
 
 /**
- * Routing Provider
+ * @package Zapheus
  *
- * @package App
- * @author  Rougin Gutib <rougingutib@gmail.com>
+ * @author Rougin Gutib <rougingutib@gmail.com>
  */
-class RoutingProvider implements ProviderInterface
+class RoutingProvider implements Provider
 {
-    const ROUTER = 'Rougin\Slytherin\Routing\RouterInterface';
-
-    const ZAPHEUS_ROUTER = 'Zapheus\Routing\RouterInterface';
+    const ZAPHEUS_ROUTER = 'Zapheus\Contract\Routing\Router';
 
     /**
-     * @var \Rougin\Slytherin\Routing\RouterInterface|null
+     * @var \Rougin\Slytherin\Routing\RouterInterface
      */
     protected $router;
 
     /**
      * Initializes the provider instance.
      *
-     * @param \Rougin\Slytherin\Routing\RouterInterface|null $router
+     * @param \Rougin\Slytherin\Routing\RouterInterface $router
      */
-    public function __construct(RouterInterface $router = null)
+    public function __construct(RouterInterface $router)
     {
         $this->router = $router;
     }
@@ -40,59 +36,44 @@ class RoutingProvider implements ProviderInterface
     /**
      * Registers the bindings in the container.
      *
-     * @param  \Zapheus\Container\WritableInterface $container
-     * @return \Zapheus\Container\ContainerInterface
+     * @param \Zapheus\Contract\Container\Writable $container
+     *
+     * @return \Zapheus\Contract\Container\Writable
      */
-    public function register(WritableInterface $container)
+    public function register(Writable $container)
     {
-        $slytherin = $this->slytherin($container);
-
         $zapheus = $this->zapheus($container);
 
-        foreach ((array) $slytherin->routes() as $route)
+        foreach ($this->router->routes() as $item)
         {
-            list($method, $uri, $handler) = (array) $route;
+            /** @var callable|string */
+            $handler = $item->getHandler();
 
-            $zapheus->add(new Route($method, $uri, $handler));
+            $route = new Route($item->getMethod(), $item->getUri(), $handler);
+
+            $zapheus->add($route);
         }
 
-        return $container->set(self::ZAPHEUS_ROUTER, $zapheus);
+        $container->set(self::ZAPHEUS_ROUTER, $zapheus);
+
+        return $container;
     }
 
     /**
-     * Returns the Slytherin router if it does exists from container.
+     * Returns the Zapheus router if it exists from container.
      *
-     * @param  \Zapheus\Container\ContainerInterface $container
-     * @return \Zapheus\Routing\RouterInterface
+     * @param \Zapheus\Contract\Container\Container $app
+     *
+     * @return \Zapheus\Contract\Routing\Router
      */
-    protected function slytherin(ContainerInterface $container)
+    protected function zapheus(Container $app)
     {
-        $exists = $container->has(BridgeProvider::CONTAINER);
-
-        $router = $this->router;
-
-        if ($this->router === null && $exists === true)
+        if (! $app->has(self::ZAPHEUS_ROUTER))
         {
-            $slytherin = $container->get(BridgeProvider::CONTAINER);
-
-            return $slytherin->get((string) self::ROUTER);
+            return new ZapheusRouter;
         }
 
-        return $router === null ? new SlytherinRouter : $router;
-    }
-
-    /**
-     * Returns the Zapheus router if it does exists from container.
-     *
-     * @param  \Zapheus\Container\ContainerInterface $container
-     * @return \Zapheus\Routing\RouterInterface
-     */
-    protected function zapheus(ContainerInterface $container)
-    {
-        $exists = $container->has((string) self::ZAPHEUS_ROUTER);
-
-        $router = new ZapheusRouter;
-
-        return $exists ? $container->get(self::ZAPHEUS_ROUTER) : $router;
+        /** @var \Zapheus\Contract\Routing\Router */
+        return $app->get(self::ZAPHEUS_ROUTER);
     }
 }

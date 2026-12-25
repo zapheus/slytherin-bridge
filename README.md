@@ -21,17 +21,29 @@ $ composer require zapheus/slytherin-bridge
 ``` php
 use Acme\Integrations\AuthIntegration;
 use Acme\Integrations\RoleIntegration;
-use Rougin\Slytherin\Container\Container;
 use Zapheus\Bridge\Slytherin\BridgeProvider;
 use Zapheus\Container\Container;
+use Zapheus\Provider\Config;
 
-$providers = array(new AuthIntegration, new RoleIntegration);
+// Add the integrations to the bridge ---
+$items = array(new AuthIntegration);
 
-$provider = new BridgeProvider($providers);
+$items[] = new RoleIntegration;
 
-$container = $provider->register(new Container);
+$provider = new BridgeProvider($items);
+// --------------------------------------
 
-$slytherin = $container->get(BridgeProvider::CONTAINER);
+// Initialize the config and container ----
+$config = new Config;
+
+$app = new Container;
+
+$app->set(BridgeProvider::CONFIG, $config);
+
+$app = $provider->register($app);
+// ----------------------------------------
+
+$slytherin = $app->get(BridgeProvider::CONTAINER);
 ```
 
 ## Changelog

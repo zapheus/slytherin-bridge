@@ -4,55 +4,56 @@ namespace Zapheus\Bridge\Slytherin;
 
 use Rougin\Slytherin\Container\Container as SlytherinContainer;
 use Rougin\Slytherin\Integration\Configuration as SlytherinConfig;
-use Rougin\Slytherin\Integration\IntegrationInterface;
-use Zapheus\Container\WritableInterface;
-use Zapheus\Provider\Configuration;
-use Zapheus\Provider\ProviderInterface;
+use Zapheus\Contract\Container\Writable;
+use Zapheus\Contract\Provider\Provider;
 
 /**
- * Bridge Provider
- *
  * @package Zapheus
- * @author  Rougin Gutib <rougingutib@gmail.com>
+ *
+ * @author Rougin Gutib <rougingutib@gmail.com>
  */
-class BridgeProvider implements ProviderInterface
+class BridgeProvider implements Provider
 {
     const CONTAINER = 'Rougin\Slytherin\Container\Container';
 
     /**
      * @var \Rougin\Slytherin\Integration\IntegrationInterface[]
      */
-    protected $integrations;
+    protected $items;
 
     /**
      * Initializes the provider instance.
      *
-     * @param \Rougin\Slytherin\Integration\IntegrationInterface[] $integrations
+     * @param \Rougin\Slytherin\Integration\IntegrationInterface[] $items
      */
-    public function __construct($integrations)
+    public function __construct(array $items)
     {
-        $this->integrations = $integrations;
+        $this->items = $items;
     }
 
     /**
      * Registers the bindings in the container.
      *
-     * @param  \Zapheus\Container\WritableInterface $container
-     * @return \Zapheus\Container\ContainerInterface
+     * @param \Zapheus\Contract\Container\Writable $container
+     *
+     * @return \Zapheus\Contract\Container\Writable
      */
-    public function register(WritableInterface $container)
+    public function register(Writable $container)
     {
-        $config = $container->get(ProviderInterface::CONFIG);
+        $app = new SlytherinContainer;
 
-        $slytherin = new SlytherinContainer;
+        /** @var \Zapheus\Contract\Provider\Config */
+        $config = $container->get(self::CONFIG);
 
         $config = new SlytherinConfig($config->all());
 
-        foreach ((array) $this->integrations as $item)
+        foreach ($this->items as $item)
         {
-            $slytherin = $item->define($slytherin, $config);
+            $app = $item->define($app, $config);
         }
 
-        return $container->set(self::CONTAINER, $slytherin);
+        $container->set(self::CONTAINER, $app);
+
+        return $container;
     }
 }
